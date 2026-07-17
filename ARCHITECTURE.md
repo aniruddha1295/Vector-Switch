@@ -376,51 +376,68 @@ uvicorn
 
 ### 10a.1 Component & data-flow diagram
 
-```mermaid
-flowchart LR
-    subgraph Canvas["ui.js (ReactFlow canvas)"]
-        BN["BaseNode instances\n(9 node types via nodeConfigs.js)"]
-    end
-    Toolbar["toolbar.js\n(derives DraggableNode list from nodeConfigs)"]
-    Configs["nodeConfigs.js\n(registry: 1 config object per node type)"]
-    Store["store.js (zustand)\nnodes, edges, updateNodeField,\nonNodesChange/onEdgesChange/onConnect"]
-    Submit["submit.js"]
-    Modal["components/ResultModal.js"]
-    API["backend/main.py\nPOST /pipelines/parse"]
-    Schemas["backend/schemas.py\nPipelineRequest/Response"]
-
-    Configs --> Toolbar
-    Configs --> BN
-    BN <-- "field edits via updateNodeField" --> Store
-    Store <-- "reads {nodes, edges}" --> Submit
-    Submit -- "POST JSON {nodes, edges}" --> API
-    API --> Schemas
-    API -- "{num_nodes, num_edges, is_dag}" --> Submit
-    Submit --> Modal
+```
++------------------------------------------------------------------------+
+|                             nodeConfigs.js                             |
+|                (registry: 1 config object per node type)               |
++--------------------+--------------------------------+------------------+
+                     |                                |
+                     v                                v
++--------------------+-------+        +---------------+------------------+
+|          toolbar.js        |        |      ui.js (ReactFlow canvas)    |
+|   (derives DraggableNode   |        |  +----------------------------+  |
+|    list from nodeConfigs)  |        |  |     BaseNode instances     |  |
++----------------------------+        |  | (9 node types via configs) |  |
+                                      |  +--------------+-------------+  |
+                                      +-----------------|----------------+
+                                                        |
+                                                        | field edits via updateNodeField
+                                                        v
++-------------------------------------------------------+----------------+
+|                               store.js (zustand)                       |
+|           nodes, edges, updateNodeField, onNodes/EdgesChange/Connect   |
++---------------------------------------+--------------------------------+
+                                        |
+                                        | reads {nodes, edges}
+                                        v
++---------------------------------------+--------------------------------+
+|                                    submit.js                           |
++-------------------+------------------------------------+---------------+
+                    |                                    |
+                    | POST JSON {nodes, edges}           | opens modal
+                    v                                    v
++-------------------+----------+        +----------------+---------------+
+|        backend/main.py       |        |    components/ResultModal.js   |
+|     POST /pipelines/parse    |        |      (success/error states)    |
++-------------------+----------+        +----------------^---------------+
+                    |                                    |
+                    | returns JSON                        |
+                    | {num_nodes, num_edges, is_dag}     |
+                    +------------------------------------+
 ```
 
 ### 10a.2 Submit sequence diagram
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant S as submit.js
-    participant Z as zustand store
-    participant B as FastAPI /pipelines/parse
-    participant M as ResultModal
-
-    U->>S: click Submit
-    S->>Z: read {nodes, edges} (useStore selector)
-    S->>B: POST JSON {nodes, edges}
-    alt success (2xx)
-        B->>B: count nodes/edges, DFS DAG check
-        B-->>S: {num_nodes, num_edges, is_dag}
-        S->>M: open(success, values)
-    else failure (network / non-2xx)
-        B-->>S: error / no response
-        S->>M: open(error state)
-    end
-    M-->>U: display result
+```
+ User          submit.js       zustand store    FastAPI backend     ResultModal
+  |                |                 |                 |                 |
+  |--click Submit->|                 |                 |                 |
+  |                |--read nodes---->|                 |                 |
+  |                |<-{nodes, edges}-|                 |                 |
+  |                |                 |                 |                 |
+  |                |--POST JSON {nodes, edges}-------->|                 |
+  |                |                                   |                 |
+  |                |                            [DFS DAG check,          |
+  |                |                             count nodes/edges]      |
+  |                |                                   |                 |
+  |                |<-success: response JSON-----------|                 |
+  |                |--open(success, values)----------------------------->|
+  |                |                                   |                 |
+  |                |<-failure (network / non-2xx)------|                 |
+  |                |--open(error state)--------------------------------->|
+  |                |                                                     |
+  |<--display result/error-----------------------------------------------|
+  |                |                 |                 |                 |
 ```
 
 ---
