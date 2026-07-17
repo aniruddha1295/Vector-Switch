@@ -1,0 +1,122 @@
+@import '@fontsource/shantell-sans/500.css';
+@import '@fontsource/shantell-sans/700.css';
+@import '@fontsource/nunito/400.css';
+@import '@fontsource/nunito/600.css';
+@import '@fontsource/nunito/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens as raw RGB triplets so Tailwind alpha modifiers (e.g. ink/20)
+   keep working. Light = whiteboard (paper + ink + marker); dark = chalkboard
+   (slate + chalk + brightened markers). Flipping .dark on <html> re-themes
+   everything — components reference tokens, never raw hex. */
+:root {
+  --paper: 250 248 241;
+  --card: 255 255 255;
+  --ink: 31 35 40;
+  --pencil: 107 114 128;
+  --marker-yellow: 255 216 77;
+  --marker-red: 229 72 77;
+  --marker-blue: 76 126 243;
+  --marker-green: 70 167 88;
+  --cutout-color: rgba(31, 35, 40, 0.85);
+}
+
+.dark {
+  --paper: 26 29 35;
+  --card: 36 40 48;
+  --ink: 232 230 224;
+  --pencil: 154 161 172;
+  --marker-yellow: 255 223 107;
+  --marker-red: 242 85 90;
+  --marker-blue: 110 151 247;
+  --marker-green: 91 194 115;
+  --cutout-color: rgba(0, 0, 0, 0.6);
+}
+
+body {
+  margin: 0;
+  @apply bg-paper font-body text-ink;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+@layer components {
+  /* Hand-drawn border wobble — three variants so elements don't look stamped
+     from the same die. Two-axis asymmetric radii = the classic sketch trick. */
+  .sketch-border {
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  }
+  .sketch-border-2 {
+    border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
+  }
+  .sketch-border-3 {
+    border-radius: 125px 10px 20px 185px / 25px 205px 205px 25px;
+  }
+}
+
+/* Selection state: a dashed marker-blue "lasso" around the selected node.
+   ReactFlow adds .selected to custom nodes but ships no visual for it —
+   without this, selecting (and therefore Backspace-deleting) is invisible. */
+.react-flow__node.selected,
+.react-flow__node:focus-visible {
+  outline: 2.5px dashed rgb(var(--marker-blue));
+  outline-offset: 5px;
+  border-radius: 16px;
+}
+
+/* ReactFlow overrides: pen-stroke edges + board chrome, all token-driven so
+   both themes are covered by the same rules. */
+.react-flow__edge-path {
+  stroke: rgb(var(--ink));
+  stroke-width: 1.8;
+}
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: rgb(var(--marker-blue));
+  stroke-width: 2.4;
+}
+.react-flow__background circle {
+  fill: rgb(var(--pencil) / 0.55);
+}
+/* The `.react-flow` ancestor prefix out-specifies ReactFlow's own stylesheet,
+   which loads after this file (index.css is imported before ui.js pulls in
+   reactflow/dist/style.css) and would otherwise win the cascade tie. */
+.react-flow .react-flow__controls {
+  box-shadow: 2px 2px 0 var(--cutout-color);
+  border: 2px solid rgb(var(--ink));
+  border-radius: 8px;
+  overflow: hidden;
+}
+.react-flow .react-flow__controls-button {
+  background: rgb(var(--card));
+  border-bottom: 1px solid rgb(var(--ink));
+}
+.react-flow .react-flow__controls-button svg {
+  fill: rgb(var(--ink));
+}
+.react-flow .react-flow__controls-button:hover {
+  background: rgb(var(--marker-yellow));
+}
+.react-flow .react-flow__controls-button:hover svg {
+  fill: #1f2328;
+}
+.react-flow .react-flow__minimap {
+  border: 2px solid rgb(var(--ink));
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--cutout-color);
+  background-color: rgb(var(--card));
+}
+.react-flow .react-flow__minimap-node {
+  fill: rgb(var(--marker-yellow));
+  stroke: rgb(var(--ink));
+}
+.react-flow .react-flow__minimap-mask {
+  fill: rgb(var(--pencil) / 0.15);
+}
